@@ -17,8 +17,11 @@ idéen i [IDEA.md](IDEA.md).
 ## Funksjoner
 
 - **Én entry per rom** — velg område (og etasje) fra HAs area-registry
-- **Indikator-utvalg pr rom** — velg vilkårlige entiteter (lys, mediaspillere,
-  brytere, sensorer ...) som skal telle; endres i options flow
+- **Automatisk indikatorvalg** — rommets egne lys, TV-er, mediaspillere og
+  brytere teller med en gang; velg hvilke *typer* entiteter som teller
+- **Unntak** — lys som alltid står på o.l. ekskluderes per rom
+- **Live-utvalg** — nye entiteter i rommet tas med automatisk; entiteter
+  som flyttes ut eller fjernes, droppes med en gang
 - **Avledet sensor pr rom** — `binary_sensor.<rom>_i_bruk`
   (device_class `occupancy`) med attributter som viser hvilke indikatorer
   som er aktive

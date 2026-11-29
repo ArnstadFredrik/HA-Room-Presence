@@ -32,6 +32,7 @@ from .const import (
     CONF_AREA_ID,
     CONF_BLIP_MINUTES,
     CONF_EXCLUDED_ENTITIES,
+    CONF_EXTRA_ENTITIES,
     CONF_HOLD_MINUTES,
     CONF_INDICATOR_DOMAINS,
     DEFAULT_BLIP_MINUTES,
@@ -159,11 +160,14 @@ class RoomPresenceCoordinator:
         self._start_tracking()
         if warm_start:
             self._first_evaluation = True
-        # nye indikatorer faar fersk on_siden-tid
+        # nye indikatorer får fersk on_siden-tid
         self._on_since = {
             e: t for e, t in self._on_since.items() if e in self.indicators
         }
-        self.evaluate(dt_util.now())
+        self.evaluate(dt_util.utcnow())
+        # sørg for at attributter (inkl. indicators) skrives ut etter et
+        # utvalgsskifte, selv om evalueringen gikk inn i "not ready"
+        self._notify()
 
     def resolve_indicators(self, opts: dict[str, Any]) -> list[str]:
         """Utvalg = område-entiteter i valgte domener − ekskluderinger + ekstra."""
@@ -204,8 +208,14 @@ class RoomPresenceCoordinator:
     def _hold(self) -> timedelta:
         return timedelta(minutes=self.hold_minutes)
 
-    def evaluate(self, now: datetime, _tick: bool = False) -> None:
-        """Kjor tilstandsmaskinen for rommet."""
+    def evaluate(self, _now: datetime | None = None, _tick: bool = False) -> None:
+        """Kjører tilstandsmaskinen for rommet.
+
+        NB: bruk alltid dt_util.utcnow() som intern tid — tick-callbacken
+        fra HA gir UTC, og å blande med lokal tid flytter hold-timeren en
+        hel tidssone frem.
+        """
+        now = dt_util.utcnow()
         active: list[str] = []
         ready = False  # minst en indikator evaluerbar?
         for entity_id in self.indicators:
@@ -226,7 +236,13 @@ class RoomPresenceCoordinator:
         ]
 
         if not ready:
-            # alle unavailable: ingen pa- eller av-bevis (hold fryses)
+            # alle unavailable (eller tomt utvalg): ingen på- eller
+            # av-bevis — tilstanden fryses, men attributtene skal likevel
+            # speile faktisk «active»
+            if self.active != active:
+                self.active = active
+                self._on_since = {}
+                self._notify()
             return
 
         if self._first_evaluation:

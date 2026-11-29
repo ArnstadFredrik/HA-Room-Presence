@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.2.0 — rom-utvalg automatisk
+
+Større endring av oppsettet, i tråd med Room Climate-arbeidsmåten:
+
+- **Legg inn et rom — ferdig.** Integrasjonen bruker automatisk rommets
+  egne entiteter (lys, TV, mediespillere, brytere, vifter) som
+  tilstedeværelsesindikatorer; ingen manuell plukking per entitet.
+- **Domenetyper per rom** — velg hvilke typer entiteter som teller
+  (standard: lys, mediaspillere, brytere, vifter).
+- **Unntak per rom** — entiteter som ikke skal styre presence
+  (f.eks. lys som alltid står på) ekskluderes i options flow.
+- **Ekstra entiteter** — entiteter utenfor rommets område kan legges
+  manuelt til som tellende indikatorer.
+- **Live-utvalg** — nye entiteter i rommet tas med automatisk, og
+  entiteter som flyttes ut av ROMmet eller fjernes, droppes med en gang.
+- v1-installasjoner med manuelt indikatorvalg migreres automatisk
+  (gamle valg blir «ekstra entiteter»).
+
 ## v0.1.1
 
 - HACS-metadatafila (`hacs.json`) lå på feil sted — flyttet til repo-roten
