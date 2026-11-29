@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.1
+
+- HACS-metadatafila (`hacs.json`) lå på feil sted — flyttet til repo-roten
+  der HACS validerer den.
+
 ## v0.1.0 — første utgave
 
 Første release av Room Presence: avledet presence-sensor per rom for Home
