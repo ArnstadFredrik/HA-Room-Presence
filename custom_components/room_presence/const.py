@@ -15,6 +15,9 @@ DEFAULT_BLIP_MINUTES = 2.0
 DEFAULT_HOLD_MINUTES = 15.0
 
 BLIP_MIN_VALUE = 0.5
-BLIP_STEP = 0.5
-HOLD_MIN_VALUE = 0.0
 NUMBER_STEP = 0.5
+HOLD_MIN_VALUE = 0.0
+
+# How often the state machine is evaluated for time-based changes
+TICK_SECONDS = 5
+

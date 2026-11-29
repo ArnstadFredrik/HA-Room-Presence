@@ -14,6 +14,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -22,7 +24,19 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import slugify
 
-from .const import CONF_AREA_ID, CONF_INDICATORS, CONF_NAME_OVERRIDE, DOMAIN
+from .const import (
+    BLIP_MIN_VALUE,
+    CONF_AREA_ID,
+    CONF_BLIP_MINUTES,
+    CONF_HOLD_MINUTES,
+    CONF_INDICATORS,
+    CONF_NAME_OVERRIDE,
+    DEFAULT_BLIP_MINUTES,
+    DEFAULT_HOLD_MINUTES,
+    DOMAIN,
+    HOLD_MIN_VALUE,
+    NUMBER_STEP,
+)
 
 LOGGER = logging.getLogger(__package__)
 
@@ -151,12 +165,46 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
-        """Options flow kommer i M2 (indikatorvalg + terskler)."""
+        """Options flow: indikatorvalg + terskler."""
         return OptionsFlow()
 
 
 class OptionsFlow(config_entries.OptionsFlow):
-    """Placeholder — implementeres i M2."""
+    """Endre indikatorer og terskler for et eksisterende rom."""
 
     async def async_step_init(self, user_input=None):
-        return self.async_create_entry(title="", data={})
+        errors: dict[str, str] = {}
+        merged = {**self.config_entry.data, **self.config_entry.options}
+        if user_input is not None:
+            # submit erstatter HELE options-dicten — alltid full merged
+            return self.async_create_entry(title="", data=dict(user_input))
+
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_INDICATORS,
+                    default=merged.get(CONF_INDICATORS, []),
+                ): EntitySelector(EntitySelectorConfig(multiple=True)),
+                vol.Required(
+                    CONF_BLIP_MINUTES,
+                    default=merged.get(
+                        CONF_BLIP_MINUTES, DEFAULT_BLIP_MINUTES
+                    ),
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=BLIP_MIN_VALUE, max=60, step=NUMBER_STEP
+                    )
+                ),
+                vol.Required(
+                    CONF_HOLD_MINUTES,
+                    default=merged.get(
+                        CONF_HOLD_MINUTES, DEFAULT_HOLD_MINUTES
+                    ),
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=HOLD_MIN_VALUE, max=240, step=NUMBER_STEP
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)

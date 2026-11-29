@@ -20,12 +20,35 @@
           "indicators": "Indicator entities"
         }
       }
+    },
+    "abort": {
+      "already_configured": "A room with this area and name is already configured."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Room Presence"
+        "title": "Room settings",
+        "data": {
+          "indicators": "Indicator entities",
+          "blip_minutes": "In use after (minutes)",
+          "hold_minutes": "Hold after (minutes)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "in_use": {
+        "name": "In use"
+      }
+    },
+    "number": {
+      "blip_minutes": {
+        "name": "In use after"
+      },
+      "hold_minutes": {
+        "name": "Hold after"
       }
     }
   }

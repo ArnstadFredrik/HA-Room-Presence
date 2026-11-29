@@ -20,12 +20,35 @@
           "indicators": "Indikator-entiteter"
         }
       }
+    },
+    "abort": {
+      "already_configured": "Et rom med dette området og dette navnet er allerede konfigurert."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Room Presence"
+        "title": "Rominnstillinger",
+        "data": {
+          "indicators": "Indikator-entiteter",
+          "blip_minutes": "I bruk etter (minutter)",
+          "hold_minutes": "Hold etter (minutter)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "in_use": {
+        "name": "I bruk"
+      }
+    },
+    "number": {
+      "blip_minutes": {
+        "name": "I bruk etter"
+      },
+      "hold_minutes": {
+        "name": "Hold etter"
       }
     }
   }

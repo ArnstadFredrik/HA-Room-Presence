@@ -1,0 +1,262 @@
+"""Koordinator + tilstandsmaskin for Room Presence.
+
+Tilstandsmaskinen per rom (se PLAN.md):
+- Av -> indikator on i >= blip_minutes -> I bruk.
+- I bruk -> siste tellende indikator av -> hold-timer (hold_minutes).
+- Indikator on i hold-perioden -> nytt blip-vindu (og holdet annulleres);
+  slukker den forut for terskelen -> hold-timer starter pa nytt.
+- Hold-timer utloper -> Av.
+- Warm start: indikator(er) pa forste evaluering etter oppstart -> I bruk
+  umiddelbart (blip-filteret anser dem "lenge nok pa").
+- unavailable/unknown/None ignoreres (verken pa- eller av-bevis). Hvis ALLE
+  indikatorer er unavailable og rommet er I bruk, fryses hold-timeren.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timedelta
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import STATE_ON
+from homeassistant.core import HomeAssistant, State, callback
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_interval,
+)
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    CONF_BLIP_MINUTES,
+    CONF_HOLD_MINUTES,
+    CONF_INDICATORS,
+    DEFAULT_BLIP_MINUTES,
+    DEFAULT_HOLD_MINUTES,
+    DOMAIN,
+    TICK_SECONDS,
+)
+
+LOGGER = logging.getLogger(__package__)
+
+# On-tolkning per domene (v1-heuristikk)
+ON_EXACT = {"light", "switch", "fan", "input_boolean", "binary_sensor", "water_heater"}
+MEDIA_PLAYER_ON = "playing"
+NOT_PROOF = {"unavailable", "unknown", "none"}
+
+
+def is_indicator_on(state: State | None) -> bool | None:
+    """On-tolkning. True=on, False=off, None=ikke noe bevis (unavailable osv.)."""
+    if state is None:
+        return None
+    value = state.state
+    if value in NOT_PROOF:
+        return None
+    domain = state.entity_id.split(".", 1)[0]
+    if domain == "media_player":
+        return value == MEDIA_PLAYER_ON
+    if domain in ON_EXACT:
+        return value == STATE_ON
+    return value not in {"off", "unavailable", "unknown", "none"}
+
+
+class RoomPresenceCoordinator:
+    """Tilstandsmaskin for ett rom."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self.entry = entry
+        self._unsub_state = None
+        self._unsub_tick = None
+        self._callbacks: list[Any] = []
+        self._first_evaluation = True
+
+        # dynamisk tilstand
+        self.indicators: list[str] = []
+        self.blip_minutes = DEFAULT_BLIP_MINUTES
+        self.hold_minutes = DEFAULT_HOLD_MINUTES
+        self.in_use = False
+        self.changed_at: datetime | None = None
+        self.active: list[str] = []
+        self._on_since: dict[str, datetime] = {}
+        self._hold_deadline: datetime | None = None
+        self.options: dict[str, Any] = {}
+
+    # ---------- livssyklus ----------
+
+    def start(self) -> None:
+        """Starter tracker + tick og gjør første evaluering (warm start)."""
+        self._unsub_tick = async_track_time_interval(
+            self.hass, self._tick, timedelta(seconds=TICK_SECONDS)
+        )
+        self.update_config(warm_start=True)
+
+    @callback
+    def _tick(self, now: datetime) -> None:
+        """Tidstyrt evaluering i event-loopen."""
+        self.evaluate(now, _tick=True)
+
+    def _start_tracking(self) -> None:
+        """Bygger state-trackeren på nytt (tick berøres ikke)."""
+        if self._unsub_state is not None:
+            self._unsub_state()
+            self._unsub_state = None
+        if self.indicators:
+            self._unsub_state = async_track_state_change_event(
+                self.hass, self.indicators, self._state_changed
+            )
+
+    def stop(self) -> None:
+        if self._unsub_state is not None:
+            self._unsub_state()
+            self._unsub_state = None
+        if self._unsub_tick is not None:
+            self._unsub_tick()
+            self._unsub_tick = None
+
+    def register_callback(self, cb) -> None:
+        """Entiteter som skal reagere pa endringer (f.eks. sensor-attributter)."""
+        self._callbacks.append(cb)
+
+    def unregister_callback(self, cb) -> None:
+        if cb in self._callbacks:
+            self._callbacks.remove(cb)
+
+    @property
+    def tunables(self) -> dict[str, float]:
+        """Gjeldende terskler for rommet."""
+        return {
+            CONF_BLIP_MINUTES: self.blip_minutes,
+            CONF_HOLD_MINUTES: self.hold_minutes,
+        }
+
+    def set_tunable(self, key: str, value: float) -> None:
+        """Persister ny terskel i options og fa inn den umiddelbart."""
+        if key not in (CONF_BLIP_MINUTES, CONF_HOLD_MINUTES):
+            return
+        if key == CONF_BLIP_MINUTES:
+            self.blip_minutes = value
+        else:
+            self.hold_minutes = value
+        options = {**self.options, key: value}
+        self.hass.config_entries.async_update_entry(
+            self.entry, options=options
+        )
+        self._notify()
+
+    def update_config(self, warm_start: bool = False) -> None:
+        """Bygg tracker pa nytt fra entry.data + entry.options."""
+        self.options = opts = {**self.entry.data, **self.entry.options}
+        prev_indicators = set(self.indicators)
+        self.indicators = list(opts.get(CONF_INDICATORS, []))
+        self.blip_minutes = float(opts.get(CONF_BLIP_MINUTES, DEFAULT_BLIP_MINUTES))
+        self.hold_minutes = float(opts.get(CONF_HOLD_MINUTES, DEFAULT_HOLD_MINUTES))
+
+        # bygg tracker på nytt (tick-unsuben berøres ikke)
+        self._start_tracking()
+        if warm_start:
+            self._first_evaluation = True
+        # nye indikatorer faar fersk on_siden-tid
+        self._on_since = {
+            e: t for e, t in self._on_since.items() if e in self.indicators
+        }
+        self.evaluate(dt_util.now())
+
+    # ---------- events ----------
+
+    @callback
+    def _state_changed(self, event) -> None:
+        self.evaluate(dt_util.now())
+
+    # ---------- tilstandsmaskin ----------
+
+    @property
+    def _blip(self) -> timedelta:
+        return timedelta(minutes=self.blip_minutes)
+
+    @property
+    def _hold(self) -> timedelta:
+        return timedelta(minutes=self.hold_minutes)
+
+    def evaluate(self, now: datetime, _tick: bool = False) -> None:
+        """Kjor tilstandsmaskinen for rommet."""
+        active: list[str] = []
+        ready = False  # minst en indikator evaluerbar?
+        for entity_id in self.indicators:
+            on = is_indicator_on(self.hass.states.get(entity_id))
+            if on is None:
+                self._on_since.pop(entity_id, None)
+                continue
+            ready = True
+            if on:
+                if entity_id not in self._on_since:
+                    self._on_since[entity_id] = now
+                active.append(entity_id)
+            else:
+                self._on_since.pop(entity_id, None)
+
+        telling = [
+            e for e in active if now - self._on_since[e] >= self._blip
+        ]
+
+        if not ready:
+            # alle unavailable: ingen pa- eller av-bevis (hold fryses)
+            return
+
+        if self._first_evaluation:
+            self._first_evaluation = False
+            self.active = active
+            if active:
+                LOGGER.debug("warm start: %s pa ved oppstart", active)
+                self._set_in_use(now, True)
+            self._notify()
+            return
+
+        prev_active = set(self.active)
+        self.active = active
+
+        if telling:
+            if self._hold_deadline is not None:
+                LOGGER.debug("hold-timer avbrutt av %s", telling)
+            self._hold_deadline = None
+            if not self.in_use:
+                self._set_in_use(now, True)
+        elif self.in_use:
+            if active:
+                # indikator(er) pa, men ingen er tilstrekkelig lenge:
+                # aktivering i hold-perioden avbryter timeren
+                if self._hold_deadline is not None:
+                    LOGGER.debug("hold-timer avbrutt av aktivering")
+                    self._hold_deadline = None
+            else:
+                # ingen aktive: (re)start hold-timer ved overgang/hold
+                if self._hold_deadline is None or prev_active:
+                    self._hold_deadline = now + self._hold
+                    LOGGER.debug(
+                        "hold til %s",
+                        self._hold_deadline.strftime("%H:%M:%S"),
+                    )
+                if self._hold_deadline is not None and now >= self._hold_deadline:
+                    LOGGER.debug("hold-timer utlopt — av")
+                    self._hold_deadline = None
+                    self._set_in_use(now, False)
+
+        self._notify()
+
+    def _set_in_use(self, now: datetime, value: bool) -> None:
+        self.in_use = value
+        self.changed_at = now
+        LOGGER.debug("%s -> i_bruk=%s", self.entry.title, value)
+
+    def attributes(self) -> dict[str, Any]:
+        """Attributter for binary_sensor-en."""
+        changed = self.changed_at
+        return {
+            "indicators": self.indicators,
+            "active": self.active,
+            "changed_at": changed.isoformat() if changed else None,
+        }
+
+    def _notify(self) -> None:
+        for cb in list(self._callbacks):
+            cb()
