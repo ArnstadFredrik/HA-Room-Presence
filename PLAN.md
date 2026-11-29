@@ -131,6 +131,9 @@ domene-regler i UI.
 
 ## Milepæler
 
+Status: M1–M3 **levert og verifisert**, M4 fullfores ved deploy (se
+commits og dev/e2e_*.py for gatene).
+
 - **M1 — scaffold:** manifest, const, config flow (rom-steg: område, navn,
   indikatorer), oversettelser, dev-kopi i delt dev-config. Kriterium:
   `docker exec ... import custom_components.room_presence` OK, og entry kan

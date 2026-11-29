@@ -11,10 +11,10 @@ noe») skal ikke telle.
 
 ## Status
 
-**Planfase** — arkitektur og logikk er spesifisert i [PLAN.md](PLAN.md),
-idéen i [IDEA.md](IDEA.md). Ikke noe kode ennå.
+**v0.1.0 released** — arkitektur og logikk i [PLAN.md](PLAN.md),
+idéen i [IDEA.md](IDEA.md).
 
-## Planlagtfunksjoner
+## Funksjoner
 
 - **Én entry per rom** — velg område (og etasje) fra HAs area-registry
 - **Indikator-utvalg pr rom** — velg vilkårlige entiteter (lys, mediaspillere,
@@ -35,7 +35,16 @@ idéen i [IDEA.md](IDEA.md). Ikke noe kode ennå.
 
 ## Installasjon
 
-Kommer når v0.1.0 er released (HACS, custom repository).
+**HACS (anbefalt):** Legg til
+`https://github.com/ArnstadFredrik/HA-Room-Presence` som eget repo i HACS
+(⋮ → Custom repositories → kategori *Integration*), deretter «Room Presence»
+→ Last ned og start Home Assistant på nytt.
+
+**Manuelt:** Kopier `custom_components/room_presence/` til `<config>/custom_components/`
+og restart Home Assistant.
+
+Deretter: Innstillinger → Enheter og tjenester → **Legg til** →
+**Room Presence** — velg område og indikator-entiteter for rommet.
 
 ## Se også
 
