@@ -109,17 +109,28 @@ async def main():
             assert SKjerm not in attrs["indicators"], "entitet utenfor omradet skal ikke vaere med"
             print("A: auto-utvalg OK")
 
-            # B: lys pa 45 s -> i bruk
-            print("--- B: lys pa 45 s -> i bruk")
+            # B: lys pa 45 s -> i bruk; underveis: pending_on, saa triggers
+            print("--- B: lys pa 45 s -> i bruk (med pending_on/triggers)")
             await call("input_boolean", "turn_on", entity_id=LYS)
-            ok = False
+            await asyncio.sleep(6)
+            st = await s.get(f"{BASE}/states/{sensor}")
+            attrs = (await st.json())["attributes"]
+            assert LYS in attrs["pending_on"], f"B: pending_on mangler {attrs}"
+            assert attrs["pending_on"][LYS] > 0, "B: sekunder igjen ma vaere > 0"
+            assert LYS not in attrs["triggers"], "B: ikke triggers for terskelen"
+            print("B-1: OK (mulig tilstedevarelse, ikke utlost)")
+            on = False
             for _ in range(60):
                 if await sensor_state() == "on":
-                    ok = True
+                    on = True
                     break
                 await asyncio.sleep(2)
-            assert ok, "B feilet: sensor ble on"
-            print("B: OK")
+            assert on, "B feilet: sensor ble on"
+            st = await s.get(f"{BASE}/states/{sensor}")
+            attrs = (await st.json())["attributes"]
+            assert LYS in attrs["triggers"], f"B: triggers mangler: {attrs}"
+            assert not attrs["pending_on"], "B: pending_on skal vaere tom"
+            print("B: OK (triggers viser aarsaken)")
 
             # C: SKjerm legges til omradet -> tas med AUTOMATISK (rescan,
             # ingen options-endring noedvendig)
@@ -137,8 +148,8 @@ async def main():
             assert await sensor_state() == "on", "C: SKjerm (pa, i omradet) skal telle"
             print("C: OK (live rescan ved område-endring)")
 
-            # D: ekskluder SKjerm (som "alltid pa") -> sensor skal slukke
-            print("--- D: ekskludering av SKjerm -> telle ikke lenger")
+            # D: ekskluder SKjerm (som "alltid pa") -> hold gaar -> av
+            print("--- D: ekskludering av SKjerm -> hold_remaining -> off")
             r = await s.post(
                 f"{BASE}/config/config_entries/options/flow",
                 json={"handler": rp_entry_id},
@@ -156,6 +167,12 @@ async def main():
             )
             done = await r.json()
             assert done.get("type") == "create_entry", done
+            await asyncio.sleep(4)
+            st = await s.get(f"{BASE}/states/{sensor}")
+            attrs = (await st.json())["attributes"]
+            assert attrs["hold_remaining_s"], f"D: hold_remaining mangler: {attrs}"
+            print("D-1: OK (mulig tomt rom, ikke utlost,", attrs["hold_remaining_s"], "s igjen)")
+            assert LYS not in attrs["triggers"] and not attrs["triggers"], "D: triggers skal vaere tomme under hold"
             off = False
             for _ in range(90):
                 if await sensor_state() == "off":
@@ -163,6 +180,8 @@ async def main():
                     break
                 await asyncio.sleep(2)
             assert off, "D feilet: sensor ble aldri off"
+            st = await s.get(f"{BASE}/states/{sensor}")
+            assert (await st.json())["attributes"]["hold_remaining_s"] is None, "D: hold_remaining skal vaere null etter utlop"
             print("D: OK (unntak['SKjerm'] ut av utvalget, folges ikke)")
 
             # E: LYS flyttes ut av omradet -> dropes automatisk (ingen sensor-pa)

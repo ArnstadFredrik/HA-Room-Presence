@@ -23,8 +23,11 @@ idéen i [IDEA.md](IDEA.md).
 - **Live-utvalg** — nye entiteter i rommet tas med automatisk; entiteter
   som flyttes ut eller fjernes, droppes med en gang
 - **Avledet sensor pr rom** — `binary_sensor.<rom>_i_bruk`
-  (device_class `occupancy`) med attributter som viser hvilke indikatorer
-  som er aktive
+  (device_class `occupancy`) med attributter: `indicators` (alle vurderte),
+  `active` (på nå), `triggers` (hva som forårsaker tilstedeværelse),
+  `pending_on` (mulig tilstedeværelse, ikke utløst — sekunder igjen),
+  `hold_remaining_s` (mulig tomt rom, hold-timer går — sekunder igjen)
+  og `changed_at`
 - **Besøk vs bruk** — en indikator må være på sammenhengende i en
   konfigurerbar tid (standard 2 min) før det teller; korte blink filtreres
   ut helt

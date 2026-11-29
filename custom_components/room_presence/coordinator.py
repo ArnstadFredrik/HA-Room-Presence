@@ -10,6 +10,14 @@ Tilstandsmaskinen per rom (se PLAN.md):
   umiddelbart (blip-filteret anser dem "lenge nok pa").
 - unavailable/unknown/None ignoreres (verken pa- eller av-bevis). Hvis ALLE
   indikatorer er unavailable og rommet er I bruk, fryses hold-timeren.
+
+Attributter på sensoren (oversikt):
+- triggers: hva som forårsaker tilstedeværelse akkurat nå (tellende
+  indikatorer).
+- pending_on (dict entity -> sekunder igjen): mulig tilstedeværelse
+  oppdaget, men ikke utløst (blip-terskelen er ikke nådd ennå).
+- hold_remaining_s (sekunder eller null): mulig tomt rom, men ikke
+  utløst — hold-timeren går.
 """
 
 from __future__ import annotations
@@ -83,6 +91,9 @@ class RoomPresenceCoordinator:
         self.in_use = False
         self.changed_at: datetime | None = None
         self.active: list[str] = []
+        self.triggers: list[str] = []  # actuell årsak til tilstedeværelse
+        self.pending_on: dict[str, float] = {}  # pa, blip ikke naadd (sek. igjen)
+        self.hold_remaining: float | None = None  # sek. til mulig drop
         self._on_since: dict[str, datetime] = {}
         self._hold_deadline: datetime | None = None
         self.options: dict[str, Any] = {}
@@ -234,26 +245,39 @@ class RoomPresenceCoordinator:
         telling = [
             e for e in active if now - self._on_since[e] >= self._blip
         ]
+        pending_on = {
+            e: round((self._blip - (now - self._on_since[e])).total_seconds(), 1)
+            for e in active
+            if e not in telling
+        }
 
         if not ready:
             # alle unavailable (eller tomt utvalg): ingen på- eller
             # av-bevis — tilstanden fryses, men attributtene skal likevel
             # speile faktisk «active»
+            self.triggers = []
+            self.pending_on = {}
+            self.hold_remaining = None
             if self.active != active:
                 self.active = active
                 self._on_since = {}
                 self._notify()
             return
 
+        self.triggers = list(telling)
+        self.pending_on = pending_on
+
         if self._first_evaluation:
             self._first_evaluation = False
             self.active = active
+            self.hold_remaining = None
             if active:
                 LOGGER.debug("warm start: %s pa ved oppstart", active)
                 self._set_in_use(now, True)
             self._notify()
             return
 
+        self.hold_remaining = None
         prev_active = set(self.active)
         self.active = active
 
@@ -265,7 +289,7 @@ class RoomPresenceCoordinator:
                 self._set_in_use(now, True)
         elif self.in_use:
             if active:
-                # indikator(er) pa, men ingen er tilstrekkelig lenge:
+                # indikator(er) på, men ingen er tilstrekkelig lenge:
                 # aktivering i hold-perioden avbryter timeren
                 if self._hold_deadline is not None:
                     LOGGER.debug("hold-timer avbrutt av aktivering")
@@ -283,6 +307,15 @@ class RoomPresenceCoordinator:
                     self._hold_deadline = None
                     self._set_in_use(now, False)
 
+        if self.in_use and not telling and self._hold_deadline is not None:
+            # mulig tomt rom, men ikke utløst: hold-timeren går
+            self.hold_remaining = max(
+                0.0,
+                round((self._hold_deadline - now).total_seconds(), 1),
+            )
+        else:
+            self.hold_remaining = None
+
         self._notify()
 
     def _set_in_use(self, now: datetime, value: bool) -> None:
@@ -291,11 +324,19 @@ class RoomPresenceCoordinator:
         LOGGER.debug("%s -> i_bruk=%s", self.entry.title, value)
 
     def attributes(self) -> dict[str, Any]:
-        """Attributter for binary_sensor-en."""
+        """Attributter for binary_sensor-en.
+
+        triggers: entitetene som forårsaker tilstedeværelse akkurat nå.
+        pending_on: på, men blip-terskel ikke nådd -> sekunder igjen.
+        hold_remaining: muligt tomt rom, hold-timer går -> sekunder igjen.
+        """
         changed = self.changed_at
         return {
             "indicators": self.indicators,
             "active": self.active,
+            "triggers": self.triggers,
+            "pending_on": self.pending_on,
+            "hold_remaining_s": self.hold_remaining,
             "changed_at": changed.isoformat() if changed else None,
         }
 

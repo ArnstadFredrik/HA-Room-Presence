@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.3.0 — innsyn i tilstandsmaskinen
+
+Nye attributter på `binary_sensor.<rom>_i_bruk`:
+
+- **`triggers`** — hvilke entiteter som forårsaker tilstedeværelse
+  akkurat nå.
+- **`pending_on`** — mulig tilstedeværelse oppdaget, men ikke utløst:
+  entiteter som er på, men som ennå ikke har passert blip-terskelen
+  (dict med sekunder igjen per entitet).
+- **`hold_remaining_s`** — mulig tomt rom, men ikke utløst: sekunder
+  igjen av hold-timeren (null når den ikke går).
+
 ## v0.2.1
 
 - `integration_type` rettet fra `helper` til `hub` (slik Room Climate har

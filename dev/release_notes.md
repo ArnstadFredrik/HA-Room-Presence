@@ -1,13 +1,12 @@
-Room Presence v0.2.0 — rom-utvalg automatisk.
+Room Presence v0.3.0 — innsyn i tilstandsmaskinen.
 
-Legg inn et rom og integrasjonen bruker automatisk rommets egne
-entiteter (lys, TV, mediaspillere, brytere, vifter) som
-tilstedeværelsesindikatorer — i samme arbeidsmåte som Room Climate.
-Du styrer domenetyper per rom, ekskluderer entiteter som alltid står
-på, og kan legge til ekstra entiteter utenfor rommet. Utvalget er
-live: nye entiteter i rommet tas med automatisk, og entiteter som
-flyttes ut eller fjernes, droppes med en gang.
+Nye attributter på binary_sensor.<rom>_i_bruk:
 
-E2E-verifisert mot HA 2026.11: automatisk utvalg, live rescan ved
-område-endring, ekskludering, flytting ut, warm start etter restart,
-og migrering fra v1-data. UTC-fix i hold-timeren er også med.
+- triggers — hvilke entiteter som forårsaker tilstedeværelse akkurat nå.
+- pending_on — mulig tilstedeværelse oppdaget, men ikke utløst:
+  entiteter på, men blip-terskelen er ikke nådd (dict med sekunder
+  igjen per entitet).
+- hold_remaining_s — mulig tomt rom, men ikke utløst: sekunder igjen
+  av hold-timeren (null når den ikke går).
+
+Alt E2E-verifisert mot HA 2026.11.
