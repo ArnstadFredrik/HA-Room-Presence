@@ -197,6 +197,41 @@ async def main():
             await call("input_boolean", "turn_off", entity_id=LYS)
             print("E: OK")
 
+            # F: tomt domene-valg -> kun manuelt valgte entiteter teller
+            print("--- F: tom domene-liste -> kun ekstra-entiteter")
+            r = await s.post(
+                f"{BASE}/config/config_entries/options/flow",
+                json={"handler": rp_entry_id},
+            )
+            of = await r.json()
+            r = await s.post(
+                f"{BASE}/config/config_entries/options/flow/{of['flow_id']}",
+                json={
+                    "indicator_domains": [],
+                    "excluded_entities": [],
+                    "extra_entities": [LYS],
+                    "blip_minutes": 0.5,
+                    "hold_minutes": 0.5,
+                },
+            )
+            done = await r.json()
+            assert done.get("type") == "create_entry", done
+            await asyncio.sleep(3)
+            st = await s.get(f"{BASE}/states/{sensor}")
+            attrs = (await st.json())["attributes"]
+            assert attrs["indicators"] == [LYS], f"F: kun LYS skal vaere med: {attrs['indicators']}"
+            await call("input_boolean", "turn_on", entity_id=LYS)
+            on = False
+            for _ in range(60):
+                if await sensor_state() == "on":
+                    on = True
+                    break
+                await asyncio.sleep(2)
+            assert on, "F: LYS (manuelt valgt) skal styre presence"
+            await call("input_boolean", "turn_off", entity_id=LYS)
+            await asyncio.sleep(35)
+            print("F: OK (tom domene-liste = kun manuell styring)")
+
             # rydd opp
             d = await s.delete(f"{BASE}/config/config_entries/entry/{rp_entry_id}")
             print("rydder entry:", d.status)

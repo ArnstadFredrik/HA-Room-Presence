@@ -61,13 +61,21 @@ DOMAIN_OPTIONS = [
 def indicator_schema(
     merged: dict[str, Any], with_thresholds: bool = False
 ) -> vol.Schema:
-    """Skjema for domenetyper + ekskluderinger + ekstra (+ terskler)."""
+    """Skjema for domenetyper + ekskluderinger + ekstra (+ terskler).
+
+    Domenetyper kan tømmes: da styres tilstedeværelsen kun av
+    ekstra-entitetene.
+    """
+    domains_default = (
+        merged[CONF_INDICATOR_DOMAINS]
+        if CONF_INDICATOR_DOMAINS in merged
+        else list(DEFAULT_INDICATOR_DOMAINS)
+    )
     fields: dict = {
-        vol.Required(
+        vol.Optional(
             CONF_INDICATOR_DOMAINS,
-            default=list(
-                merged.get(CONF_INDICATOR_DOMAINS) or DEFAULT_INDICATOR_DOMAINS
-            ),
+            default=domains_default,
+            description="Tomt = kun manuelt valgte entiteter",
         ): SelectSelector(
             SelectSelectorConfig(
                 options=DOMAIN_OPTIONS,

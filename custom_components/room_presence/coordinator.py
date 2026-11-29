@@ -181,15 +181,23 @@ class RoomPresenceCoordinator:
         self._notify()
 
     def resolve_indicators(self, opts: dict[str, Any]) -> list[str]:
-        """Utvalg = område-entiteter i valgte domener − ekskluderinger + ekstra."""
+        """Utvalg = område-entiteter i valgte domener − ekskluderinger + ekstra.
+
+        indicator_domains eksplisitt tom ([]) slår AV den automatiske
+        utvelgelsen — da teller kun ekstra-entitetene. Ikke satt (gammel
+        installasjon) gir standard-domene.
+        """
         area_id = opts.get(CONF_AREA_ID)
-        domains = set(
-            opts.get(CONF_INDICATOR_DOMAINS) or DEFAULT_INDICATOR_DOMAINS
+        domains_opt = opts.get(CONF_INDICATOR_DOMAINS, None)
+        domains = (
+            set(DEFAULT_INDICATOR_DOMAINS)
+            if domains_opt is None
+            else set(domains_opt or [])
         )
         excluded = set(opts.get(CONF_EXCLUDED_ENTITIES) or [])
         extra = opts.get(CONF_EXTRA_ENTITIES) or []
         selected: set[str] = set(extra)
-        if area_id:
+        if area_id and domains:
             selected.update(
                 e
                 for e in area_entities(self.hass, area_id)

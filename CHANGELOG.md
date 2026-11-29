@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.1
+
+- **«Entitetstyper som teller» kan tømmes helt** — da styres presence
+  kun av entitetene du velger manuelt under «Ekstra entiteter»
+  (nyttig ved gamle/rusk-entiteter i rommet, eller én-entitet-styring).
+  Tidligere tvang skjemaet minst én type.
+
 ## v0.3.0 — innsyn i tilstandsmaskinen
 
 Nye attributter på `binary_sensor.<rom>_i_bruk`:

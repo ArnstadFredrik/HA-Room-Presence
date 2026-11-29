@@ -45,7 +45,19 @@ class Ha:
 
     async def _send(self, payload):
         assert self._ws is not None
-        await self._ws.send_json(payload)
+        try:
+            await self._ws.send_json(payload)
+        except Exception:
+            # stengt idle-WS: koble til pa nytt og proev igjen
+            self._ws = None
+            s = await self._ensure_session()
+            self._ws = await s.ws_connect(f"{BASE.replace('/api', '')}/api/websocket")
+            hello = await self._ws.receive_json()
+            assert hello["type"] == "auth_required", hello
+            await self._ws.send_json({"type": "auth", "access_token": TOKEN})
+            ok = await self._ws.receive_json()
+            assert ok["type"] == "auth_ok", ok
+            await self._ws.send_json(payload)
 
     async def ws(self, wtype: str, **payload):
         """Send en websocket-kommando og returner 'result'."""

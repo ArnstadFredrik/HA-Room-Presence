@@ -17,7 +17,7 @@
         "title": "Indicators",
         "description": "Pick which entity types in the room count as signs the room is in use. New entities in the room are picked up automatically.",
         "data": {
-          "indicator_domains": "Entity types that count",
+          "indicator_domains": "Entity types that count (leave empty = manually picked entities only)",
           "excluded_entities": "Exceptions (always on etc.)",
           "extra_entities": "Extra entities outside the room"
         }
@@ -32,7 +32,7 @@
       "init": {
         "title": "Room settings",
         "data": {
-          "indicator_domains": "Entity types that count",
+          "indicator_domains": "Entity types that count (leave empty = manually picked entities only)",
           "excluded_entities": "Exceptions (always on etc.)",
           "extra_entities": "Extra entities outside the room",
           "blip_minutes": "In use after (minutes)",

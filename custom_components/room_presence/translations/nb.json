@@ -15,9 +15,9 @@
       },
       "types": {
         "title": "Indikatorer",
-        "description": "Velg hvilken type entiteter i rommet som teller som tegn på at rommet er i bruk. Nye entiteter i rommet tas med automatisk.",
+        "description": "Velg hvilken type entiteter i rommet som teller som tegn på at rommet er i bruk. Nye entiteter i rommet tas med automatisk. La listen stå tom hvis kun manuelt valgte entiteter skal styre.",
         "data": {
-          "indicator_domains": "Entitetstyper som teller",
+          "indicator_domains": "Entitetstyper som teller (tomt = kun manuelt valgte)",
           "excluded_entities": "Unntak (står på hele tiden o.l.)",
           "extra_entities": "Ekstra entiteter utenfor rommet"
         }
@@ -32,7 +32,7 @@
       "init": {
         "title": "Rominnstillinger",
         "data": {
-          "indicator_domains": "Entitetstyper som teller",
+          "indicator_domains": "Entitetstyper som teller (tomt = kun manuelt valgte)",
           "excluded_entities": "Unntak (står på hele tiden o.l.)",
           "extra_entities": "Ekstra entiteter utenfor rommet",
           "blip_minutes": "I bruk etter (minutter)",

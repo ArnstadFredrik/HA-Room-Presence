@@ -1,12 +1,8 @@
-Room Presence v0.3.0 — innsyn i tilstandsmaskinen.
+Room Presence v0.3.1 — full manuell kontroll mulig.
 
-Nye attributter på binary_sensor.<rom>_i_bruk:
+«Entitetstyper som teller» kan nå tømmes helt: da følger tilstedeværelsen
+kun entitetene du selv velger under «Ekstra entiteter» — nyttig hvis
+rommet har rusk-entiteter, eller du vil at én enkelt entitet skal styre
+tilstedeværelsen. Flow-et forklarer dette i tekstene.
 
-- triggers — hvilke entiteter som forårsaker tilstedeværelse akkurat nå.
-- pending_on — mulig tilstedeværelse oppdaget, men ikke utløst:
-  entiteter på, men blip-terskelen er ikke nådd (dict med sekunder
-  igjen per entitet).
-- hold_remaining_s — mulig tomt rom, men ikke utløst: sekunder igjen
-  av hold-timeren (null når den ikke går).
-
-Alt E2E-verifisert mot HA 2026.11.
+E2E-verifisert (scenario A-F) mot HA 2026.11.
