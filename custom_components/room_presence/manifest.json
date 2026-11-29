@@ -1,0 +1,12 @@
+{
+  "domain": "room_presence",
+  "name": "Room Presence",
+  "codeowners": ["@ArnstadFredrik"],
+  "config_flow": true,
+  "documentation": "https://github.com/ArnstadFredrik/HA-Room-Presence",
+  "integration_type": "helper",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/ArnstadFredrik/HA-Room-Presence/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

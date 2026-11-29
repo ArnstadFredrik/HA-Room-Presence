@@ -1,0 +1,32 @@
+{
+  "title": "Room Presence",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Legg til rom",
+        "description": "Velg området rommet tilhører, eller skriv inn navn for et rom uten område.",
+        "data": {
+          "area_id": "Område",
+          "name": "Romnavn"
+        },
+        "data_description": {
+          "name": "Overstyrer områdenavnet. Kreves hvis du skrev inn et navn ovenfor i stedet for å velge område."
+        }
+      },
+      "indicators": {
+        "title": "Indikatorer",
+        "description": "Velg entitetene som teller som tegn på at rommet er i bruk.",
+        "data": {
+          "indicators": "Indikator-entiteter"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Room Presence"
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "title": "Room Presence",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a room",
+        "description": "Pick the area the room belongs to, or type a name for a room without an area.",
+        "data": {
+          "area_id": "Area",
+          "name": "Room name"
+        },
+        "data_description": {
+          "name": "Overrides the area name. Required if you typed a name above instead of picking an area."
+        }
+      },
+      "indicators": {
+        "title": "Indicators",
+        "description": "Pick the entities that count as signs the room is in use.",
+        "data": {
+          "indicators": "Indicator entities"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Room Presence"
+      }
+    }
+  }
+}
