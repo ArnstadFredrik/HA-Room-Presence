@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.1
+
+- `integration_type` rettet fra `helper` til `hub` (slik Room Climate har
+  det): integrasjonen vises nå som et vanlig kort under Innstillinger →
+  Enheter og tjenester, med egen side og entiteter per rom — ikke under
+  Hjelpere. `iot_class` satt til `calculated` (sensor er avledet).
+
 ## v0.2.0 — rom-utvalg automatisk
 
 Større endring av oppsettet, i tråd med Room Climate-arbeidsmåten:
