@@ -1,0 +1,6 @@
+.env
+dev/dev-token.txt
+dev-config/
+__pycache__/
+*.pyc
+.DS_Store
