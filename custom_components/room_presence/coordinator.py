@@ -27,12 +27,16 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
+from .area_entities import area_entities
 from .const import (
+    CONF_AREA_ID,
     CONF_BLIP_MINUTES,
+    CONF_EXCLUDED_ENTITIES,
     CONF_HOLD_MINUTES,
-    CONF_INDICATORS,
+    CONF_INDICATOR_DOMAINS,
     DEFAULT_BLIP_MINUTES,
     DEFAULT_HOLD_MINUTES,
+    DEFAULT_INDICATOR_DOMAINS,
     DOMAIN,
     TICK_SECONDS,
 )
@@ -145,10 +149,9 @@ class RoomPresenceCoordinator:
         self._notify()
 
     def update_config(self, warm_start: bool = False) -> None:
-        """Bygg tracker pa nytt fra entry.data + entry.options."""
+        """Bygg tracker på nytt fra entry.data + entry.options."""
         self.options = opts = {**self.entry.data, **self.entry.options}
-        prev_indicators = set(self.indicators)
-        self.indicators = list(opts.get(CONF_INDICATORS, []))
+        self.indicators = self.resolve_indicators(opts)
         self.blip_minutes = float(opts.get(CONF_BLIP_MINUTES, DEFAULT_BLIP_MINUTES))
         self.hold_minutes = float(opts.get(CONF_HOLD_MINUTES, DEFAULT_HOLD_MINUTES))
 
@@ -161,6 +164,29 @@ class RoomPresenceCoordinator:
             e: t for e, t in self._on_since.items() if e in self.indicators
         }
         self.evaluate(dt_util.now())
+
+    def resolve_indicators(self, opts: dict[str, Any]) -> list[str]:
+        """Utvalg = område-entiteter i valgte domener − ekskluderinger + ekstra."""
+        area_id = opts.get(CONF_AREA_ID)
+        domains = set(
+            opts.get(CONF_INDICATOR_DOMAINS) or DEFAULT_INDICATOR_DOMAINS
+        )
+        excluded = set(opts.get(CONF_EXCLUDED_ENTITIES) or [])
+        extra = opts.get(CONF_EXTRA_ENTITIES) or []
+        selected: set[str] = set(extra)
+        if area_id:
+            selected.update(
+                e
+                for e in area_entities(self.hass, area_id)
+                if e.split(".", 1)[0] in domains and e not in excluded
+            )
+        selected.difference_update(excluded)
+        return sorted(selected)
+
+    @callback
+    def rescan(self) -> None:
+        """Registry endret (enten område) → bygg utvalget på nytt."""
+        self.update_config()
 
     # ---------- events ----------
 

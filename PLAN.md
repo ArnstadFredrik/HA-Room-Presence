@@ -15,9 +15,15 @@ Climate, som velger sensoren som rom-presence.
   på samme område tillates (use case: samme rom evaluert med ulikt
   indikatorsett). Entry unique_id gjør config flow retry-safe og muliggjør
   migrering senere.
-- **Indikator-entiteter:** multi-select av vilkårlige entiteter i rommet
-  (EntitySelector med områdefilter + fri utvidelse). Valget lagres i
-  entry-data og endres via options flow.
+- **Indikatorvalg (auto fra rommet):** velger man et rom, blir entitetene der
+  automatisk indikatorer — man trenger ikke plukke hver entitet selv.
+  Oppsettet styrer tre ting: domenetyper som teller (standard `light`,
+  `media_player`, `switch`, `fan`), **ekskluderinger** (f.eks. lys som alltid
+  står på, eller entiteter som ikke skal styre presence) og **ekstra
+  entiteter** utenfor rommet som likevel skal telle. Utvalget er LIVE:
+  rescannes ved endringer i entity- og device-registry (ny entitet i rommet
+  = med umiddelbart, flyttet ut = ut, fjernet = ut). Gammel statisk
+  `indicators`-nøkkel migreres til ekstra-entiteter.
 - **Avledet sensor:** `binary_sensor.<rom>_i_bruk` (device_class `occupancy`)
   med attributter `indicators` (alle vurderte), `active` (de som er på nå)
   og `changed_at` (tidspunkt for siste endring).

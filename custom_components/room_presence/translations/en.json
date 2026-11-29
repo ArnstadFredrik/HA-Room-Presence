@@ -13,11 +13,13 @@
           "name": "Overrides the area name. Required if you typed a name above instead of picking an area."
         }
       },
-      "indicators": {
+      "types": {
         "title": "Indicators",
-        "description": "Pick the entities that count as signs the room is in use.",
+        "description": "Pick which entity types in the room count as signs the room is in use. New entities in the room are picked up automatically.",
         "data": {
-          "indicators": "Indicator entities"
+          "indicator_domains": "Entity types that count",
+          "excluded_entities": "Exceptions (always on etc.)",
+          "extra_entities": "Extra entities outside the room"
         }
       }
     },
@@ -30,7 +32,9 @@
       "init": {
         "title": "Room settings",
         "data": {
-          "indicators": "Indicator entities",
+          "indicator_domains": "Entity types that count",
+          "excluded_entities": "Exceptions (always on etc.)",
+          "extra_entities": "Extra entities outside the room",
           "blip_minutes": "In use after (minutes)",
           "hold_minutes": "Hold after (minutes)"
         }

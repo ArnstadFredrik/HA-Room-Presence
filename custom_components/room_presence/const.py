@@ -5,7 +5,13 @@ DOMAIN = "room_presence"
 # Config-nøkler
 CONF_AREA_ID = "area_id"
 CONF_NAME_OVERRIDE = "name"
-CONF_INDICATORS = "indicators"
+CONF_INDICATOR_DOMAINS = "indicator_domains"
+CONF_EXCLUDED_ENTITIES = "excluded_entities"
+CONF_EXTRA_ENTITIES = "extra_entities"
+CONF_INDICATORS = "indicators"  # gammel nøkkel (v1) — migreres
+
+# Domenetyper som teller automatisk i et rom (områdevalgt)
+DEFAULT_INDICATOR_DOMAINS = ["light", "media_player", "switch", "fan"]
 
 # Logikk-nøkler (options + defaults)
 CONF_BLIP_MINUTES = "blip_minutes"

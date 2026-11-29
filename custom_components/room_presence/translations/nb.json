@@ -13,11 +13,13 @@
           "name": "Overstyrer områdenavnet. Kreves hvis du skrev inn et navn ovenfor i stedet for å velge område."
         }
       },
-      "indicators": {
+      "types": {
         "title": "Indikatorer",
-        "description": "Velg entitetene som teller som tegn på at rommet er i bruk.",
+        "description": "Velg hvilken type entiteter i rommet som teller som tegn på at rommet er i bruk. Nye entiteter i rommet tas med automatisk.",
         "data": {
-          "indicators": "Indikator-entiteter"
+          "indicator_domains": "Entitetstyper som teller",
+          "excluded_entities": "Unntak (står på hele tiden o.l.)",
+          "extra_entities": "Ekstra entiteter utenfor rommet"
         }
       }
     },
@@ -30,7 +32,9 @@
       "init": {
         "title": "Rominnstillinger",
         "data": {
-          "indicators": "Indikator-entiteter",
+          "indicator_domains": "Entitetstyper som teller",
+          "excluded_entities": "Unntak (står på hele tiden o.l.)",
+          "extra_entities": "Ekstra entiteter utenfor rommet",
           "blip_minutes": "I bruk etter (minutter)",
           "hold_minutes": "Hold etter (minutter)"
         }
